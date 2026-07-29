@@ -2,12 +2,10 @@ from ultralytics import YOLO
 
 model = YOLO("yolov8n.pt")
 
-print("Starting INT8 ONNX Quantization...")
+print("Exporting standard FP32 ONNX model...")
 
 model.export(
-    format="onnx",
-    quantize=8,
-    data="coco8.yaml"
+    format="onnx"
 )
 
 print("Export complete. Look into your folder for .onnx")
