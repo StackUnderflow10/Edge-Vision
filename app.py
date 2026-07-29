@@ -34,6 +34,10 @@ model = YOLO("yolov8n.onnx")
 vs = WebcamStream(src=0).start()
 time.sleep(1.0)
 
+PROCESS_EVERY_N_FRAMES = 3 #frame dropping config
+frame_counter = 0
+last_boxes = []
+
 print("Starting Multithreaded Edge AI Pipeline. Press 'q' to exit.")
 
 while True:
@@ -42,18 +46,29 @@ while True:
         break
 
     start_time = time.time()
+    frame_counter += 1
 
-    results = model(frame, stream=True)
+    #AI inference, runs periodically to save CPU power
+    if frame_counter % PROCESS_EVERY_N_FRAMES == 0:
+        results = model(frame, verbose=False)
 
-    for r in results:
-        annotated_frame = r.plot()
+        last_boxes = []
+        for r in results:
+            for box in r.boxes:
+                x1, y1, x2, y2 = map(int, box.xyxy[0])
+                last_boxes.append((x1,y1,x2,y2))
     
+    annotated_frame = frame.copy()
+
+    for (x1, y1, x2, y2) in last_boxes:
+        cv2.rectangle(annotated_frame, (x1, y1), (x2, y2), (0, 255, 0), 2)
+
     current_time = time.time()
     fps = 1 / (current_time - start_time)
 
     cv2.putText(
         annotated_frame,
-        f"FPS: {int(fps)} (Threaded)",
+        f"System Loop FPS: {int(fps)}",
         (20, 50),
         cv2.FONT_HERSHEY_SIMPLEX,
         1,
