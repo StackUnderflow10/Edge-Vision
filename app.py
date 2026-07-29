@@ -66,6 +66,35 @@ while True:
     current_time = time.time()
     fps = 1 / (current_time - start_time)
 
+    ai_ran = False
+
+    # 2. AI Inference (Only runs periodically)
+    if frame_counter % PROCESS_EVERY_N_FRAMES == 0:
+        results = model(frame, verbose=False)
+        ai_ran = True  # AI executed on this frame
+        
+        last_boxes = []
+        for r in results:
+            for box in r.boxes:
+                x1, y1, x2, y2 = map(int, box.xyxy[0])
+                last_boxes.append((x1, y1, x2, y2))
+
+    # --- VISUAL VERIFICATION BADGE ---
+    # Draw a status circle: GREEN if AI processed, YELLOW if frame was skipped
+    status_color = (0, 255, 0) if ai_ran else (0, 255, 255)
+    status_text = "AI: RUNNING" if ai_ran else "AI: SKIPPED"
+    
+    cv2.circle(annotated_frame, (30, 90), 10, status_color, -1)
+    cv2.putText(
+        annotated_frame, 
+        status_text, 
+        (50, 95), 
+        cv2.FONT_HERSHEY_SIMPLEX, 
+        0.6, 
+        status_color, 
+        2
+    )
+
     cv2.putText(
         annotated_frame,
         f"System Loop FPS: {int(fps)}",
